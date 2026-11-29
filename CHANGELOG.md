@@ -1,3 +1,27 @@
+## 2.16.0
+
+- Adds a named-optional `software` flag to `isZeroShutterLagSupported` and
+  `setZeroShutterLagEnabled` (platform interface + `CameraController`
+  passthroughs): selects the preview-frame ZSL backend — platforms may
+  serve `takePicture` from speculatively encoded buffered frames
+  (preview resolution, no AF/AE precapture, no EXIF, no flash sequence)
+  as an alternative to HAL/reprocessing ZSL. Upstream-compatible
+  superset — `software: false` keeps the original semantics.
+
+## 2.15.1
+
+- Synced with upstream `camera_platform_interface` 2.15.1:
+  - `VideoCaptureOptions.enablePersistentRecording` (2.11.0)
+  - video stabilization modes (2.12.0)
+  - `setJpegImageQuality` (2.13.x)
+  - `VideoCaptureOptions.videoOutputPath` (2.14.0)
+  - zero-shutter-lag APIs (2.15.0)
+  - `VideoRecordedEvent` equality fix (2.15.1)
+- Keeps the fork's lower `environment` constraints; upstream's Flutter/Dart
+  minimums are not required by the ported code.
+- Frame APIs retained: `capturePreviewFrame*`, `saveAsJpeg`,
+  `onStreamedFramesAvailable`, `frameFps`.
+
 ## 2.10.12
 
 - Add new `onStreamedFramesAvailable` method

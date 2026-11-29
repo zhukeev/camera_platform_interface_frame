@@ -1,14 +1,14 @@
 # camera_platform_interface_frame
 
-A common platform interface for the [`camera`][1] plugin.
+A common platform interface for the [`camera_frame`][1] plugin.
 
-This interface allows platform-specific implementations of the `camera`
+This interface allows platform-specific implementations of the `camera_frame`
 plugin, as well as the plugin itself, to ensure they are supporting the
 same interface.
 
 # Usage
 
-To implement a new platform-specific implementation of `camera`, extend
+To implement a new platform-specific implementation of `camera_frame`, extend
 [`CameraPlatform`][2] with an implementation that performs the
 platform-specific behavior, and when you register your plugin, set the default
 `CameraPlatform` by calling
@@ -23,4 +23,4 @@ See https://flutter.dev/go/platform-interface-breaking-changes for a discussion
 on why a less-clean interface is preferable to a breaking change.
 
 [1]: ../camera
-[2]: lib/camera_platform_interface.dart
+[2]: lib/camera_platform_interface_frame.dart

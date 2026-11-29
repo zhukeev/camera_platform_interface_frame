@@ -135,10 +135,7 @@ class CameraResolutionChangedEvent extends CameraEvent {
   /// The `captureWidth` represents the width of the resulting image in pixels.
   /// The `captureHeight` represents the height of the resulting image in pixels.
   const CameraResolutionChangedEvent(
-    super.cameraId,
-    this.captureWidth,
-    this.captureHeight,
-  );
+      super.cameraId, this.captureWidth, this.captureHeight);
 
   /// Converts the supplied [Map] to an instance of the
   /// [CameraResolutionChangedEvent] class.
@@ -187,9 +184,7 @@ class CameraClosingEvent extends CameraEvent {
 
   /// Converts the [CameraClosingEvent] instance into a [Map] instance that can
   /// be serialized to JSON.
-  Map<String, dynamic> toJson() => <String, Object>{
-        'cameraId': cameraId,
-      };
+  Map<String, dynamic> toJson() => <String, Object>{'cameraId': cameraId};
 
   @override
   bool operator ==(Object other) =>
@@ -270,7 +265,7 @@ class VideoRecordedEvent extends CameraEvent {
   Map<String, dynamic> toJson() => <String, Object?>{
         'cameraId': cameraId,
         'path': file.path,
-        'maxVideoDuration': maxVideoDuration?.inMilliseconds
+        'maxVideoDuration': maxVideoDuration?.inMilliseconds,
       };
 
   @override
@@ -279,8 +274,9 @@ class VideoRecordedEvent extends CameraEvent {
       super == other &&
           other is VideoRecordedEvent &&
           runtimeType == other.runtimeType &&
+          file.path == other.file.path &&
           maxVideoDuration == other.maxVideoDuration;
 
   @override
-  int get hashCode => Object.hash(super.hashCode, file, maxVideoDuration);
+  int get hashCode => Object.hash(super.hashCode, file.path, maxVideoDuration);
 }
