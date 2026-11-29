@@ -388,8 +388,14 @@ abstract class CameraPlatform extends PlatformInterface {
 
   /// Returns whether the selected camera supports zero-shutter-lag capture.
   ///
+  /// [software] selects the software (preview-frame) backend: when true the
+  /// platform may report support based on its buffered preview-frame pipeline
+  /// even when the camera HAL lacks a zero-shutter-lag capture mode.
+  ///
   /// The default implementation returns `false`.
-  Future<bool> isZeroShutterLagSupported(int cameraId) async => false;
+  Future<bool> isZeroShutterLagSupported(int cameraId,
+      {bool software = false}) async =>
+      false;
 
   /// Enables or disables zero-shutter-lag capture for still image capture.
   ///
@@ -400,9 +406,14 @@ abstract class CameraPlatform extends PlatformInterface {
   /// moment it was called instead of waiting for a new frame to be captured,
   /// reducing shutter latency on devices that support it.
   ///
+  /// [software] selects the software backend, which encodes the latest
+  /// preview-resolution frame — no AF/AE precapture and no EXIF. Full sensor
+  /// resolution and flash sequences require `software: false`.
+  ///
   /// Some platforms enable zero-shutter-lag by default on devices that
   /// support it; this setter provides explicit control in either direction.
-  Future<void> setZeroShutterLagEnabled(int cameraId, bool enabled) {
+  Future<void> setZeroShutterLagEnabled(int cameraId, bool enabled,
+      {bool software = false}) {
     throw UnimplementedError('setZeroShutterLagEnabled() is not implemented.');
   }
 }
