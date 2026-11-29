@@ -22,6 +22,28 @@ CameraImageData cameraImageFromPlatformData(Map<dynamic, dynamic> data) {
                   planeData as Map<dynamic, dynamic>))));
 }
 
+/// Converts a [CameraImageData] back into the platform map representation,
+/// e.g. for `saveAsJpeg`.
+Map<String, dynamic> cameraImageToPlatformData(CameraImageData imageData) {
+  return <String, dynamic>{
+    'format': imageData.format.raw,
+    'height': imageData.height,
+    'width': imageData.width,
+    'lensAperture': imageData.lensAperture,
+    'sensorExposureTime': imageData.sensorExposureTime,
+    'sensorSensitivity': imageData.sensorSensitivity,
+    'planes': imageData.planes
+        .map((CameraImagePlane plane) => <String, dynamic>{
+              'bytes': plane.bytes,
+              'bytesPerRow': plane.bytesPerRow,
+              'bytesPerPixel': plane.bytesPerPixel,
+              'height': plane.height,
+              'width': plane.width,
+            })
+        .toList(),
+  };
+}
+
 CameraImageFormat _cameraImageFormatFromPlatformData(dynamic data) {
   return CameraImageFormat(_imageFormatGroupFromPlatformData(data), raw: data);
 }
@@ -33,6 +55,8 @@ ImageFormatGroup _imageFormatGroupFromPlatformData(dynamic data) {
         return ImageFormatGroup.yuv420;
       case 256: // android.graphics.ImageFormat.JPEG
         return ImageFormatGroup.jpeg;
+      case 17: // android.graphics.ImageFormat.NV21
+        return ImageFormatGroup.nv21;
     }
   }
 

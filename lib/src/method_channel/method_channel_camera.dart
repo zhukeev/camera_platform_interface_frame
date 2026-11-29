@@ -16,6 +16,10 @@ import 'type_conversion.dart';
 
 const MethodChannel _channel = MethodChannel('plugins.flutter.io/camera');
 
+/// The EventChannel names differ between the forked platform plugins.
+String _eventChannelName(String suffix) =>
+    'plugins.flutter.io/${defaultTargetPlatform == TargetPlatform.iOS ? 'camera_avfoundation' : 'camera_android'}/$suffix';
+
 /// An implementation of [CameraPlatform] that uses method channels.
 class MethodChannelCamera extends CameraPlatform {
   /// Construct a new method channel camera instance.
@@ -55,6 +59,9 @@ class MethodChannelCamera extends CameraPlatform {
 
   // The stream for vending frames to platform interface clients.
   StreamController<CameraImageData>? _frameStreamController;
+
+  // The stream to receive frames from the native code for [startListenFrames].
+  StreamSubscription<dynamic>? _platformFramesStreamSubscription;
 
   // [startListenFrames] stream
   StreamController<CameraImageData>? _framesStreamController;
@@ -259,6 +266,74 @@ class MethodChannelCamera extends CameraPlatform {
   }
 
   @override
+  Future<CameraImageData> capturePreviewFrame() async {
+    final Map<dynamic, dynamic>? imageData = await _channel
+        .invokeMapMethod<dynamic, dynamic>('capturePreviewFrame');
+    if (imageData == null) {
+      throw CameraException('INVALID_IMAGE',
+          'The platform did not return an image while reporting success.');
+    }
+    return cameraImageFromPlatformData(imageData);
+  }
+
+  @override
+  Future<XFile> capturePreviewFrameJpeg(String outputPath,
+      [int rotation = 0, int quality = 100]) async {
+    final String? path = await _channel.invokeMethod<String>(
+      'capturePreviewFrameJpeg',
+      <String, dynamic>{
+        'path': outputPath,
+        'rotation': rotation,
+        'quality': quality,
+      },
+    );
+    if (path == null) {
+      throw CameraException('INVALID_PATH',
+          'The platform did not return a path while reporting success.');
+    }
+    return XFile(path);
+  }
+
+  @override
+  Future<XFile> saveAsJpeg(CameraImageData imageData, String outputPath,
+      int rotation, int quality) async {
+    final String? path = await _channel.invokeMethod<String>(
+      'saveAsJpeg',
+      <String, dynamic>{
+        'imageData': cameraImageToPlatformData(imageData),
+        'path': outputPath,
+        'rotation': rotation,
+        'quality': quality,
+      },
+    );
+    if (path == null) {
+      throw CameraException('INVALID_PATH',
+          'The platform did not return a path while reporting success.');
+    }
+    return XFile(path);
+  }
+
+  @override
+  Future<void> startListenFrames({
+    void Function(CameraImageData image)? frameCallback,
+  }) async {
+    await _channel.invokeMethod<void>('startListenFrames');
+    _startFrameListener();
+    _installFramesStreamController();
+    if (frameCallback != null) {
+      _framesStreamController!.stream.listen(frameCallback);
+    }
+  }
+
+  @override
+  Future<void> stopListenFrames() async {
+    await _channel.invokeMethod<void>('stopListenFrames');
+    await _platformFramesStreamSubscription?.cancel();
+    _platformFramesStreamSubscription = null;
+    _framesStreamController = null;
+  }
+
+  @override
   Future<void> prepareForVideoRecording() =>
       _channel.invokeMethod<void>('prepareForVideoRecording');
 
@@ -364,25 +439,23 @@ class MethodChannelCamera extends CameraPlatform {
   }
 
   void _startFrameListener() {
-    const EventChannel cameraEventChannel =
-        EventChannel('plugins.flutter.io/camera/framesStream');
-    _platformImageStreamSubscription =
+    final EventChannel cameraEventChannel =
+        EventChannel(_eventChannelName('framesStream'));
+    _platformFramesStreamSubscription =
         cameraEventChannel.receiveBroadcastStream().listen((dynamic imageData) {
-      if (defaultTargetPlatform == TargetPlatform.iOS) {
-        try {
-          _channel.invokeMethod<void>('receivedFrameStreamData');
-        } on PlatformException catch (e) {
-          throw CameraException(e.code, e.message);
-        }
+      try {
+        _channel.invokeMethod<void>('receivedFrameStreamData');
+      } on PlatformException catch (e) {
+        throw CameraException(e.code, e.message);
       }
-      _frameStreamController!
+      _framesStreamController!
           .add(cameraImageFromPlatformData(imageData as Map<dynamic, dynamic>));
     });
   }
 
   void _startStreamListener() {
-    const EventChannel cameraEventChannel =
-        EventChannel('plugins.flutter.io/camera/imageStream');
+    final EventChannel cameraEventChannel =
+        EventChannel(_eventChannelName('imageStream'));
     _platformImageStreamSubscription =
         cameraEventChannel.receiveBroadcastStream().listen((dynamic imageData) {
       if (defaultTargetPlatform == TargetPlatform.iOS) {
@@ -406,8 +479,8 @@ class MethodChannelCamera extends CameraPlatform {
 
   FutureOr<void> _onFramesStreamCancel() async {
     await _channel.invokeMethod<void>('stopListenFrames');
-    await _platformImageStreamSubscription?.cancel();
-    _platformImageStreamSubscription = null;
+    await _platformFramesStreamSubscription?.cancel();
+    _platformFramesStreamSubscription = null;
     _framesStreamController = null;
   }
 
