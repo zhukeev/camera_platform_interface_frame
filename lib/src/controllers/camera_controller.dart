@@ -868,10 +868,13 @@ class CameraController extends ValueNotifier<CameraValue> {
   ///
   /// Zero-shutter-lag reduces the latency of [takePicture] by returning a
   /// recently buffered frame instead of waiting for a new capture.
-  Future<bool> isZeroShutterLagSupported() async {
+  Future<bool> isZeroShutterLagSupported({bool software = false}) async {
     _throwIfNotInitialized('isZeroShutterLagSupported');
     try {
-      return await CameraPlatform.instance.isZeroShutterLagSupported(_cameraId);
+      return await CameraPlatform.instance.isZeroShutterLagSupported(
+        _cameraId,
+        software: software,
+      );
     } on PlatformException catch (e) {
       throw CameraException(e.code, e.message);
     }
@@ -884,12 +887,19 @@ class CameraController extends ValueNotifier<CameraValue> {
   ///
   /// When enabled, [takePicture] returns a recently buffered frame instead of
   /// waiting for a new capture, reducing shutter latency.
-  Future<void> setZeroShutterLagEnabled(bool enabled) async {
+  ///
+  /// [software] selects the preview-frame backend: the shot encodes the
+  /// freshest buffered preview frame (preview resolution, no AF/AE
+  /// precapture, no EXIF). For full sensor resolution and flash sequences
+  /// use `software: false`.
+  Future<void> setZeroShutterLagEnabled(bool enabled,
+      {bool software = false}) async {
     _throwIfNotInitialized('setZeroShutterLagEnabled');
     try {
       await CameraPlatform.instance.setZeroShutterLagEnabled(
         _cameraId,
         enabled,
+        software: software,
       );
     } on PlatformException catch (e) {
       throw CameraException(e.code, e.message);
