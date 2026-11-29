@@ -1,3 +1,13 @@
+## 2.16.0
+
+- Adds a named-optional `software` flag to `isZeroShutterLagSupported` and
+  `setZeroShutterLagEnabled` (platform interface + `CameraController`
+  passthroughs): selects the preview-frame ZSL backend — platforms may
+  serve `takePicture` from speculatively encoded buffered frames
+  (preview resolution, no AF/AE precapture, no EXIF, no flash sequence)
+  as an alternative to HAL/reprocessing ZSL. Upstream-compatible
+  superset — `software: false` keeps the original semantics.
+
 ## 2.15.1
 
 - Synced with upstream `camera_platform_interface` 2.15.1:
