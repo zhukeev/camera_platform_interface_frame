@@ -1,4 +1,4 @@
-// Copyright 2013 The Flutter Authors. All rights reserved.
+// Copyright 2013 The Flutter Authors
 // Use of this source code is governed by a BSD-style license that can be
 // found in the LICENSE file.
 
@@ -209,8 +209,10 @@ abstract class CameraPlatform extends PlatformInterface {
   ///
   // TODO(bmparr): Add options to control streaming settings (e.g.,
   // resolution and FPS).
-  Stream<CameraImageData> onStreamedFrameAvailable(int cameraId,
-      {CameraImageStreamOptions? options}) {
+  Stream<CameraImageData> onStreamedFrameAvailable(
+    int cameraId, {
+    CameraImageStreamOptions? options,
+  }) {
     throw UnimplementedError('onStreamedFrameAvailable() is not implemented.');
   }
 
@@ -308,6 +310,31 @@ abstract class CameraPlatform extends PlatformInterface {
     throw UnimplementedError('setZoomLevel() is not implemented.');
   }
 
+  /// Gets a list of video stabilization modes that are supported for the selected camera.
+  Future<Iterable<VideoStabilizationMode>> getSupportedVideoStabilizationModes(
+          int cameraId) =>
+      Future<List<VideoStabilizationMode>>.value(<VideoStabilizationMode>[]);
+
+  /// Sets the video stabilization mode for the selected camera.
+  Future<void> setVideoStabilizationMode(
+      int cameraId, VideoStabilizationMode mode) {
+    throw UnimplementedError('setVideoStabilizationMode() is not implemented.');
+  }
+
+  /// Gets the fallback mode of video stabilization [mode].
+  ///
+  /// This method returns the video stabilization mode that [setVideoStabilizationMode]
+  /// should set when the device does not support the given [mode].
+  static VideoStabilizationMode? getFallbackVideoStabilizationMode(
+      VideoStabilizationMode mode) {
+    return switch (mode) {
+      VideoStabilizationMode.off => null,
+      VideoStabilizationMode.level1 => VideoStabilizationMode.off,
+      VideoStabilizationMode.level2 => VideoStabilizationMode.level1,
+      VideoStabilizationMode.level3 => VideoStabilizationMode.level2,
+    };
+  }
+
   /// Pause the active preview on the current frame for the selected camera.
   Future<void> pausePreview(int cameraId) {
     throw UnimplementedError('pausePreview() is not implemented.');
@@ -319,6 +346,10 @@ abstract class CameraPlatform extends PlatformInterface {
   }
 
   /// Sets the active camera while recording.
+  ///
+  /// On Android, you must start the recording with [startVideoCapturing]
+  /// with `enablePersistentRecording` set to `true`
+  /// to avoid cancelling any active recording.
   Future<void> setDescriptionWhileRecording(CameraDescription description) {
     throw UnimplementedError(
         'setDescriptionWhileRecording() is not implemented.');
@@ -340,5 +371,38 @@ abstract class CameraPlatform extends PlatformInterface {
   // https://github.com/flutter/flutter/issues/139588
   Future<void> setImageFileFormat(int cameraId, ImageFileFormat format) {
     throw UnimplementedError('setImageFileFormat() is not implemented.');
+  }
+
+  /// Sets the JPEG compression quality for still image capture.
+  ///
+  /// This only applies to images captured in JPEG format.
+  /// The [quality] must be between 1 (lowest) and 100 (highest).
+  ///
+  /// This is a best-effort setting; platforms that do not support controlling
+  /// the JPEG quality ignore it. The default implementation is a no-op so that
+  /// calling it is always safe.
+  Future<void> setJpegImageQuality(int cameraId, int quality) async {
+    // No-op by default. Platforms that support setting the JPEG quality
+    // override this method.
+  }
+
+  /// Returns whether the selected camera supports zero-shutter-lag capture.
+  ///
+  /// The default implementation returns `false`.
+  Future<bool> isZeroShutterLagSupported(int cameraId) async => false;
+
+  /// Enables or disables zero-shutter-lag capture for still image capture.
+  ///
+  /// [isZeroShutterLagSupported] must be called first; only call this method on
+  /// a camera that reports support for zero-shutter-lag capture.
+  ///
+  /// When enabled, [takePicture] returns the buffered frame closest to the
+  /// moment it was called instead of waiting for a new frame to be captured,
+  /// reducing shutter latency on devices that support it.
+  ///
+  /// Some platforms enable zero-shutter-lag by default on devices that
+  /// support it; this setter provides explicit control in either direction.
+  Future<void> setZeroShutterLagEnabled(int cameraId, bool enabled) {
+    throw UnimplementedError('setZeroShutterLagEnabled() is not implemented.');
   }
 }

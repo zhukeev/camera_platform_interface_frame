@@ -1,4 +1,4 @@
-// Copyright 2013 The Flutter Authors. All rights reserved.
+// Copyright 2013 The Flutter Authors
 // Use of this source code is governed by a BSD-style license that can be
 // found in the LICENSE file.
 
@@ -24,8 +24,7 @@ String _eventChannelName(String suffix) =>
 class MethodChannelCamera extends CameraPlatform {
   /// Construct a new method channel camera instance.
   MethodChannelCamera() {
-    const MethodChannel channel =
-        MethodChannel('flutter.io/cameraPlugin/device');
+    const channel = MethodChannel('flutter.io/cameraPlugin/device');
     channel.setMethodCallHandler(
         (MethodCall call) => handleDeviceMethodCall(call));
   }
@@ -100,9 +99,10 @@ class MethodChannelCamera extends CameraPlatform {
     bool enableAudio = false,
   }) async =>
       createCameraWithSettings(
-          cameraDescription,
-          MediaSettings(
-              resolutionPreset: resolutionPreset, enableAudio: enableAudio));
+        cameraDescription,
+        MediaSettings(
+            resolutionPreset: resolutionPreset, enableAudio: enableAudio),
+      );
 
   @override
   Future<int> createCameraWithSettings(
@@ -136,26 +136,22 @@ class MethodChannelCamera extends CameraPlatform {
     ImageFormatGroup imageFormatGroup = ImageFormatGroup.unknown,
   }) {
     _channels.putIfAbsent(cameraId, () {
-      final MethodChannel channel =
-          MethodChannel('flutter.io/cameraPlugin/camera$cameraId');
+      final channel = MethodChannel('flutter.io/cameraPlugin/camera$cameraId');
       channel.setMethodCallHandler(
           (MethodCall call) => handleCameraMethodCall(call, cameraId));
       return channel;
     });
 
-    final Completer<void> completer = Completer<void>();
+    final completer = Completer<void>();
 
     onCameraInitialized(cameraId).first.then((CameraInitializedEvent value) {
       completer.complete();
     });
 
-    _channel.invokeMapMethod<String, dynamic>(
-      'initialize',
-      <String, dynamic>{
-        'cameraId': cameraId,
-        'imageFormatGroup': imageFormatGroup.name(),
-      },
-    ).catchError(
+    _channel.invokeMapMethod<String, dynamic>('initialize', <String, dynamic>{
+      'cameraId': cameraId,
+      'imageFormatGroup': imageFormatGroup.name(),
+    }).catchError(
       // TODO(srawlins): This should return a value of the future's type. This
       // will fail upcoming analysis checks with
       // https://github.com/flutter/flutter/issues/105750.
@@ -166,9 +162,7 @@ class MethodChannelCamera extends CameraPlatform {
           throw error;
         }
         completer.completeError(
-          CameraException(error.code, error.message),
-          stackTrace,
-        );
+            CameraException(error.code, error.message), stackTrace);
       },
     );
 
@@ -183,10 +177,8 @@ class MethodChannelCamera extends CameraPlatform {
       _channels.remove(cameraId);
     }
 
-    await _channel.invokeMethod<void>(
-      'dispose',
-      <String, dynamic>{'cameraId': cameraId},
-    );
+    await _channel
+        .invokeMethod<void>('dispose', <String, dynamic>{'cameraId': cameraId});
   }
 
   @override
@@ -222,32 +214,28 @@ class MethodChannelCamera extends CameraPlatform {
 
   @override
   Future<void> lockCaptureOrientation(
-    int cameraId,
-    DeviceOrientation orientation,
-  ) async {
-    await _channel.invokeMethod<String>(
-      'lockCaptureOrientation',
-      <String, dynamic>{
-        'cameraId': cameraId,
-        'orientation': serializeDeviceOrientation(orientation)
-      },
-    );
+      int cameraId, DeviceOrientation orientation) async {
+    await _channel
+        .invokeMethod<String>('lockCaptureOrientation', <String, dynamic>{
+      'cameraId': cameraId,
+      'orientation': serializeDeviceOrientation(orientation),
+    });
   }
 
   @override
   Future<void> unlockCaptureOrientation(int cameraId) async {
-    await _channel.invokeMethod<String>(
-      'unlockCaptureOrientation',
-      <String, dynamic>{'cameraId': cameraId},
-    );
+    await _channel
+        .invokeMethod<String>('unlockCaptureOrientation', <String, dynamic>{
+      'cameraId': cameraId,
+    });
   }
 
   @override
   Future<XFile> takePicture(int cameraId) async {
-    final String? path = await _channel.invokeMethod<String>(
-      'takePicture',
-      <String, dynamic>{'cameraId': cameraId},
-    );
+    final String? path =
+        await _channel.invokeMethod<String>('takePicture', <String, dynamic>{
+      'cameraId': cameraId,
+    });
 
     if (path == null) {
       throw CameraException(
@@ -267,8 +255,8 @@ class MethodChannelCamera extends CameraPlatform {
 
   @override
   Future<CameraImageData> capturePreviewFrame() async {
-    final Map<dynamic, dynamic>? imageData = await _channel
-        .invokeMapMethod<dynamic, dynamic>('capturePreviewFrame');
+    final Map<dynamic, dynamic>? imageData =
+        await _channel.invokeMapMethod<dynamic, dynamic>('capturePreviewFrame');
     if (imageData == null) {
       throw CameraException('INVALID_IMAGE',
           'The platform did not return an image while reporting success.');
@@ -346,14 +334,12 @@ class MethodChannelCamera extends CameraPlatform {
 
   @override
   Future<void> startVideoCapturing(VideoCaptureOptions options) async {
-    await _channel.invokeMethod<void>(
-      'startVideoRecording',
-      <String, dynamic>{
-        'cameraId': options.cameraId,
-        'maxVideoDuration': options.maxDuration?.inMilliseconds,
-        'enableStream': options.streamCallback != null,
-      },
-    );
+    await _channel.invokeMethod<void>('startVideoRecording', <String, dynamic>{
+      'cameraId': options.cameraId,
+      'maxVideoDuration': options.maxDuration?.inMilliseconds,
+      'enableStream': options.streamCallback != null,
+      'videoOutputPath': options.videoOutputPath,
+    });
 
     if (options.streamCallback != null) {
       _installStreamController().stream.listen(options.streamCallback);
@@ -380,20 +366,18 @@ class MethodChannelCamera extends CameraPlatform {
 
   @override
   Future<void> pauseVideoRecording(int cameraId) => _channel.invokeMethod<void>(
-        'pauseVideoRecording',
-        <String, dynamic>{'cameraId': cameraId},
-      );
+      'pauseVideoRecording', <String, dynamic>{'cameraId': cameraId});
 
   @override
   Future<void> resumeVideoRecording(int cameraId) =>
       _channel.invokeMethod<void>(
-        'resumeVideoRecording',
-        <String, dynamic>{'cameraId': cameraId},
-      );
+          'resumeVideoRecording', <String, dynamic>{'cameraId': cameraId});
 
   @override
-  Stream<CameraImageData> onStreamedFrameAvailable(int cameraId,
-      {CameraImageStreamOptions? options}) {
+  Stream<CameraImageData> onStreamedFrameAvailable(
+    int cameraId, {
+    CameraImageStreamOptions? options,
+  }) {
     _installStreamController(onListen: _onFrameStreamListen);
     return _frameStreamController!.stream;
   }
@@ -490,8 +474,10 @@ class MethodChannelCamera extends CameraPlatform {
   }
 
   void _onFrameStreamPauseResume() {
-    throw CameraException('InvalidCall',
-        'Pause and resume are not supported for onStreamedFrameAvailable');
+    throw CameraException(
+      'InvalidCall',
+      'Pause and resume are not supported for onStreamedFrameAvailable',
+    );
   }
 
   @override
@@ -500,7 +486,7 @@ class MethodChannelCamera extends CameraPlatform {
         'setFlashMode',
         <String, dynamic>{
           'cameraId': cameraId,
-          'mode': _serializeFlashMode(mode),
+          'mode': _serializeFlashMode(mode)
         },
       );
 
@@ -510,7 +496,7 @@ class MethodChannelCamera extends CameraPlatform {
         'setExposureMode',
         <String, dynamic>{
           'cameraId': cameraId,
-          'mode': serializeExposureMode(mode),
+          'mode': serializeExposureMode(mode)
         },
       );
 
@@ -519,15 +505,12 @@ class MethodChannelCamera extends CameraPlatform {
     assert(point == null || point.x >= 0 && point.x <= 1);
     assert(point == null || point.y >= 0 && point.y <= 1);
 
-    return _channel.invokeMethod<void>(
-      'setExposurePoint',
-      <String, dynamic>{
-        'cameraId': cameraId,
-        'reset': point == null,
-        'x': point?.x,
-        'y': point?.y,
-      },
-    );
+    return _channel.invokeMethod<void>('setExposurePoint', <String, dynamic>{
+      'cameraId': cameraId,
+      'reset': point == null,
+      'x': point?.x,
+      'y': point?.y,
+    });
   }
 
   @override
@@ -564,10 +547,7 @@ class MethodChannelCamera extends CameraPlatform {
   Future<double> setExposureOffset(int cameraId, double offset) async {
     final double? appliedOffset = await _channel.invokeMethod<double>(
       'setExposureOffset',
-      <String, dynamic>{
-        'cameraId': cameraId,
-        'offset': offset,
-      },
+      <String, dynamic>{'cameraId': cameraId, 'offset': offset},
     );
 
     return appliedOffset!;
@@ -579,7 +559,7 @@ class MethodChannelCamera extends CameraPlatform {
         'setFocusMode',
         <String, dynamic>{
           'cameraId': cameraId,
-          'mode': serializeFocusMode(mode),
+          'mode': serializeFocusMode(mode)
         },
       );
 
@@ -588,15 +568,12 @@ class MethodChannelCamera extends CameraPlatform {
     assert(point == null || point.x >= 0 && point.x <= 1);
     assert(point == null || point.y >= 0 && point.y <= 1);
 
-    return _channel.invokeMethod<void>(
-      'setFocusPoint',
-      <String, dynamic>{
-        'cameraId': cameraId,
-        'reset': point == null,
-        'x': point?.x,
-        'y': point?.y,
-      },
-    );
+    return _channel.invokeMethod<void>('setFocusPoint', <String, dynamic>{
+      'cameraId': cameraId,
+      'reset': point == null,
+      'x': point?.x,
+      'y': point?.y,
+    });
   }
 
   @override
@@ -622,13 +599,10 @@ class MethodChannelCamera extends CameraPlatform {
   @override
   Future<void> setZoomLevel(int cameraId, double zoom) async {
     try {
-      await _channel.invokeMethod<double>(
-        'setZoomLevel',
-        <String, dynamic>{
-          'cameraId': cameraId,
-          'zoom': zoom,
-        },
-      );
+      await _channel.invokeMethod<double>('setZoomLevel', <String, dynamic>{
+        'cameraId': cameraId,
+        'zoom': zoom,
+      });
     } on PlatformException catch (e) {
       throw CameraException(e.code, e.message);
     }
@@ -637,39 +611,39 @@ class MethodChannelCamera extends CameraPlatform {
   @override
   Future<void> pausePreview(int cameraId) async {
     await _channel.invokeMethod<double>(
-      'pausePreview',
-      <String, dynamic>{'cameraId': cameraId},
-    );
+        'pausePreview', <String, dynamic>{'cameraId': cameraId});
   }
 
   @override
   Future<void> resumePreview(int cameraId) async {
     await _channel.invokeMethod<double>(
-      'resumePreview',
-      <String, dynamic>{'cameraId': cameraId},
-    );
+        'resumePreview', <String, dynamic>{'cameraId': cameraId});
   }
 
   @override
   Future<void> setDescriptionWhileRecording(
       CameraDescription description) async {
-    await _channel.invokeMethod<double>(
-      'setDescriptionWhileRecording',
-      <String, dynamic>{
-        'cameraName': description.name,
-      },
-    );
+    await _channel
+        .invokeMethod<double>('setDescriptionWhileRecording', <String, dynamic>{
+      'cameraName': description.name,
+    });
   }
 
   @override
   Future<void> setImageFileFormat(int cameraId, ImageFileFormat format) {
-    return _channel.invokeMethod<void>(
-      'setImageFileFormat',
-      <String, dynamic>{
-        'cameraId': cameraId,
-        'fileFormat': format.name,
-      },
-    );
+    return _channel.invokeMethod<void>('setImageFileFormat', <String, dynamic>{
+      'cameraId': cameraId,
+      'fileFormat': format.name,
+    });
+  }
+
+  @override
+  Future<void> setJpegImageQuality(int cameraId, int quality) {
+    assert(quality >= 1 && quality <= 100);
+    return _channel.invokeMethod<void>('setJpegImageQuality', <String, dynamic>{
+      'cameraId': cameraId,
+      'quality': quality,
+    });
   }
 
   @override
@@ -717,8 +691,11 @@ class MethodChannelCamera extends CameraPlatform {
     switch (call.method) {
       case 'orientation_changed':
         final Map<String, Object?> arguments = _getArgumentDictionary(call);
-        deviceEventStreamController.add(DeviceOrientationChangedEvent(
-            deserializeDeviceOrientation(arguments['orientation']! as String)));
+        deviceEventStreamController.add(
+          DeviceOrientationChangedEvent(
+            deserializeDeviceOrientation(arguments['orientation']! as String),
+          ),
+        );
       default:
         throw MissingPluginException();
     }
@@ -733,41 +710,44 @@ class MethodChannelCamera extends CameraPlatform {
     switch (call.method) {
       case 'initialized':
         final Map<String, Object?> arguments = _getArgumentDictionary(call);
-        cameraEventStreamController.add(CameraInitializedEvent(
-          cameraId,
-          arguments['previewWidth']! as double,
-          arguments['previewHeight']! as double,
-          deserializeExposureMode(arguments['exposureMode']! as String),
-          arguments['exposurePointSupported']! as bool,
-          deserializeFocusMode(arguments['focusMode']! as String),
-          arguments['focusPointSupported']! as bool,
-        ));
+        cameraEventStreamController.add(
+          CameraInitializedEvent(
+            cameraId,
+            arguments['previewWidth']! as double,
+            arguments['previewHeight']! as double,
+            deserializeExposureMode(arguments['exposureMode']! as String),
+            arguments['exposurePointSupported']! as bool,
+            deserializeFocusMode(arguments['focusMode']! as String),
+            arguments['focusPointSupported']! as bool,
+          ),
+        );
       case 'resolution_changed':
         final Map<String, Object?> arguments = _getArgumentDictionary(call);
-        cameraEventStreamController.add(CameraResolutionChangedEvent(
-          cameraId,
-          arguments['captureWidth']! as double,
-          arguments['captureHeight']! as double,
-        ));
+        cameraEventStreamController.add(
+          CameraResolutionChangedEvent(
+            cameraId,
+            arguments['captureWidth']! as double,
+            arguments['captureHeight']! as double,
+          ),
+        );
       case 'camera_closing':
-        cameraEventStreamController.add(CameraClosingEvent(
-          cameraId,
-        ));
+        cameraEventStreamController.add(CameraClosingEvent(cameraId));
       case 'video_recorded':
         final Map<String, Object?> arguments = _getArgumentDictionary(call);
-        cameraEventStreamController.add(VideoRecordedEvent(
-          cameraId,
-          XFile(arguments['path']! as String),
-          arguments['maxVideoDuration'] != null
-              ? Duration(milliseconds: arguments['maxVideoDuration']! as int)
-              : null,
-        ));
+        cameraEventStreamController.add(
+          VideoRecordedEvent(
+            cameraId,
+            XFile(arguments['path']! as String),
+            arguments['maxVideoDuration'] != null
+                ? Duration(milliseconds: arguments['maxVideoDuration']! as int)
+                : null,
+          ),
+        );
       case 'error':
         final Map<String, Object?> arguments = _getArgumentDictionary(call);
-        cameraEventStreamController.add(CameraErrorEvent(
-          cameraId,
-          arguments['description']! as String,
-        ));
+        cameraEventStreamController.add(
+          CameraErrorEvent(cameraId, arguments['description']! as String),
+        );
       default:
         throw MissingPluginException();
     }
