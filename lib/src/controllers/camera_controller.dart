@@ -507,7 +507,7 @@ class CameraController extends ValueNotifier<CameraValue> {
       _framesStreamSubscription = CameraPlatform.instance
           .onStreamedFramesAvailable()
           .listen(onAvailable);
-      value = value.copyWith(isStreamingImages: true);
+      value = value.copyWith(isStreamingFrames: true);
     } on PlatformException catch (e) {
       throw CameraException(e.code, e.message);
     }
@@ -516,11 +516,17 @@ class CameraController extends ValueNotifier<CameraValue> {
   Future<void> stopFrameStream() async {
     assert(supportsImageStreaming());
     _throwIfNotInitialized('stopFrameStream');
-    //  CameraPlatform.instance.stopListenFrames();
 
-    value = value.copyWith(isStreamingImages: false);
+    value = value.copyWith(isStreamingFrames: false);
     await _framesStreamSubscription?.cancel();
     _framesStreamSubscription = null;
+    // Ensure the native listener is torn down even if there was no active
+    // subscription (e.g. the stream was never listened to).
+    try {
+      await CameraPlatform.instance.stopListenFrames();
+    } on PlatformException catch (e) {
+      throw CameraException(e.code, e.message);
+    }
   }
 
   /// Start streaming images from platform camera.

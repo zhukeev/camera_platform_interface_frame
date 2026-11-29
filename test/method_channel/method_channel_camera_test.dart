@@ -50,6 +50,7 @@ void main() {
               'cameraName': 'Test',
               'resolutionPreset': 'low',
               'fps': 15,
+              'frameFps': null,
               'videoBitrate': 200000,
               'audioBitrate': 32000,
               'enableAudio': false
